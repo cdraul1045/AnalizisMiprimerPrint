@@ -1,0 +1,178 @@
+import tkinter as tk
+from tkinter import ttk, simpledialog, messagebox
+
+# ===============================
+# Variables globales
+# ===============================
+intervalos = []
+frecuencias = []
+Fi = []
+n = 0
+
+# ===============================
+# Funciones estadísticas
+# ===============================
+def calcular_fi():
+    global Fi, n
+    Fi = []
+    acum = 0
+    for f in frecuencias:
+        acum += f
+        Fi.append(acum)
+    n = sum(frecuencias)
+
+def media():
+    marcas = [(a+b)/2 for a,b in intervalos]
+    return sum(marcas[i]*frecuencias[i] for i in range(len(intervalos)))/n
+
+def mediana():
+    N2 = n/2
+    for i in range(len(intervalos)):
+        if Fi[i] >= N2:
+            Li = intervalos[i][0]
+            Fi_1 = Fi[i-1] if i>0 else 0
+            fi = frecuencias[i]
+            A = intervalos[i][1]-intervalos[i][0]
+            return Li + ((N2 - Fi_1)/fi)*A
+
+def moda():
+    i_moda = frecuencias.index(max(frecuencias))
+    Li = intervalos[i_moda][0]
+    fi = frecuencias[i_moda]
+    fi_1 = frecuencias[i_moda-1] if i_moda>0 else 0
+    fi_2 = frecuencias[i_moda+1] if i_moda<len(frecuencias)-1 else 0
+    A = intervalos[i_moda][1]-intervalos[i_moda][0]
+    return Li + ((fi - fi_1)/((fi - fi_1)+(fi - fi_2)))*A
+
+def calcular_estadistico(k, m):
+    pos = k*n/m
+    for i in range(len(intervalos)):
+        if Fi[i] >= pos:
+            Li = intervalos[i][0]
+            Fi_1 = Fi[i-1] if i>0 else 0
+            fi = frecuencias[i]
+            A = intervalos[i][1]-intervalos[i][0]
+            return Li + ((pos - Fi_1)/fi)*A
+
+# ===============================
+# Funciones GUI
+# ===============================
+def cargar_datos():
+    global intervalos, frecuencias
+    intervalos = []
+    frecuencias = []
+
+    num = simpledialog.askinteger("Número de intervalos", "¿Cuántos intervalos deseas ingresar?")
+    if not num: return
+
+    for i in range(num):
+        a = simpledialog.askinteger("Intervalo", f"Intervalo {i+1} - límite inferior:")
+        b = simpledialog.askinteger("Intervalo", f"Intervalo {i+1} - límite superior:")
+        f = simpledialog.askinteger("Frecuencia", f"Frecuencia del intervalo {i+1}:")
+
+        intervalos.append((a,b))
+        frecuencias.append(f)
+
+    calcular_fi()
+    actualizar_tabla()
+
+def actualizar_tabla():
+    for row in tree.get_children():
+        tree.delete(row)
+
+    for i in range(len(intervalos)):
+        tree.insert("", "end", values=(f"[{intervalos[i][0]},{intervalos[i][1]})", frecuencias[i], Fi[i]))
+
+def mostrar_media():
+    if n>0:
+        messagebox.showinfo("Resultado", f"Media = {media():.2f}")
+    else:
+        messagebox.showerror("Error", "Primero cargue datos.")
+
+def mostrar_mediana():
+    if n>0:
+        messagebox.showinfo("Resultado", f"Mediana = {mediana():.2f}")
+    else:
+        messagebox.showerror("Error", "Primero cargue datos.")
+
+def mostrar_moda():
+    if n>0:
+        messagebox.showinfo("Resultado", f"Moda = {moda():.2f}")
+    else:
+        messagebox.showerror("Error", "Primero cargue datos.")
+
+def mostrar_cuartil():
+    if n==0:
+        messagebox.showerror("Error", "Primero cargue datos.")
+        return
+    k = simpledialog.askinteger("Cuartil", "¿Qué cuartil (1-3)?")
+    if k in [1,2,3]:
+        valor = calcular_estadistico(k,4)
+        messagebox.showinfo("Resultado", f"Q{k} = {valor:.2f}")
+    else:
+        messagebox.showerror("Error", "Debe ser 1, 2 o 3")
+
+def mostrar_decil():
+    if n==0:
+        messagebox.showerror("Error", "Primero cargue datos.")
+        return
+    k = simpledialog.askinteger("Decil", "¿Qué decil (1-9)?")
+    if 1 <= k <= 9:
+        valor = calcular_estadistico(k,10)
+        messagebox.showinfo("Resultado", f"D{k} = {valor:.2f}")
+    else:
+        messagebox.showerror("Error", "Debe ser entre 1 y 9")
+
+def mostrar_percentil():
+    if n==0:
+        messagebox.showerror("Error", "Primero cargue datos.")
+        return
+    k = simpledialog.askinteger("Percentil", "¿Qué percentil (1-99)?")
+    if 1 <= k <= 99:
+        valor = calcular_estadistico(k,100)
+        messagebox.showinfo("Resultado", f"P{k} = {valor:.2f}")
+    else:
+        messagebox.showerror("Error", "Debe ser entre 1 y 99")
+
+# ===============================
+# Interfaz Tkinter
+# ===============================
+root = tk.Tk()
+root.title("Estadística - Tabla de Frecuencias")
+root.geometry("550x450")
+
+# Tabla
+cols = ("Intervalo", "fi", "Fi")
+tree = ttk.Treeview(root, columns=cols, show="headings")
+for col in cols:
+    tree.heading(col, text=col)
+    tree.column(col, anchor="center")
+tree.pack(pady=10)
+
+# Botones
+frame = tk.Frame(root)
+frame.pack(pady=10)
+
+btn_cargar = tk.Button(frame, text="Cargar Datos", command=cargar_datos, width=12)
+btn_cargar.grid(row=0, column=0, padx=5, pady=5)
+
+btn_media = tk.Button(frame, text="Media", command=mostrar_media, width=12)
+btn_media.grid(row=0, column=1, padx=5, pady=5)
+
+btn_mediana = tk.Button(frame, text="Mediana", command=mostrar_mediana, width=12)
+btn_mediana.grid(row=0, column=2, padx=5, pady=5)
+
+btn_moda = tk.Button(frame, text="Moda", command=mostrar_moda, width=12)
+btn_moda.grid(row=0, column=3, padx=5, pady=5)
+
+btn_cuartil = tk.Button(frame, text="Cuartil (Qk)", command=mostrar_cuartil, width=12)
+btn_cuartil.grid(row=1, column=0, padx=5, pady=5)
+
+btn_decil = tk.Button(frame, text="Decil (Dk)", command=mostrar_decil, width=12)
+btn_decil.grid(row=1, column=1, padx=5, pady=5)
+
+btn_percentil = tk.Button(frame, text="Percentil (Pk)", command=mostrar_percentil, width=12)
+btn_percentil.grid(row=1, column=2, padx=5, pady=5)
+
+# Ejecutar app
+root.mainloop()
